@@ -1,0 +1,74 @@
+#This environment consists of a backend, frontend and edge gateways as well as a sql server connected to the backend.
+
+services:
+  basic:
+    image: inductiveautomation/ignition:8.1.48
+    hostname: basic
+    container_name: basic
+    ports:
+      - 9070:8088
+    volumes:
+      - basic-data:/usr/local/bin/ignition/data
+    networks:
+      - basic-network
+      - edge-network
+    secrets:
+      - gateway-password
+    environment:
+      - IGNITION_EDITION=standard
+      - GATEWAY_ADMIN_PASSWORD_FILE=/run/secrets/gateway-password
+      - ACCEPT_IGNITION_EULA=Y
+    command: >
+      -n basic-gateway
+      -m 2048
+    #  -r /restore.gwbk
+  edge:
+    image: inductiveautomation/ignition:8.1.48
+    hostname: edge
+    container_name: edge
+    ports:
+      - 9071:8088
+    volumes:
+      - edge-data:/usr/local/bin/ignition/data
+    #  - ./gw-init/edge.gwbk:/restore.gwbk
+     # - ./gw-init/edge-uuid.txt:/usr/local/bin/ignition/data/.uuid
+     # - ./gw-init/edge-metro-keystore:/usr/local/bin/ignition/data/local/metro-keystore
+     # - ./pylib/speciallibrary.py:/usr/local/bin/ignition/user-lib/pylib/speciallibrary.py
+    networks:
+      - edge-network
+    secrets:
+      - gateway-password
+    environment:
+      - IGNITION_EDITION=edge
+      - GATEWAY_ADMIN_PASSWORD_FILE=/run/secrets/gateway-password
+      - ACCEPT_IGNITION_EULA=Y
+    command: >
+      -n edge-gateway
+      -m 1024
+     # -r /restore.gwbk
+  sqldb:
+    image: mcr.microsoft.com/mssql/server:2019-latest
+    container_name: sqldb
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=yourStrong(!)Password
+      - MSSQL_PID=Developer
+    ports:
+      - 1443:1433
+    volumes:
+      - sqldb-data:/var/opt/mssql
+    #restart: always
+    networks:
+      basic-network:
+        aliases:
+          - main-db
+secrets:
+  gateway-password:
+    file: ./secrets/GATEWAY_PASSWORD
+networks:
+  basic-network:
+  edge-network:
+volumes:
+  basic-data:
+  edge-data:
+  sqldb-data:
